@@ -57,14 +57,8 @@ jobs:
             exit 0
           fi
 
-          ICON="✅"
-          if [ "${{ steps.sign.outcome }}" != "success" ]; then ICON="❌"; fi
-          SUMMARY=$(grep -v '^\s*$' sign.log 2>/dev/null | tail -n 3 | tr '\n' ' ' | cut -c1-200)
-          BODY=$(printf '%s Auto Sign %s\n%s\n%s' \
-            "$ICON" \
-            "${{ steps.sign.outcome }}" \
-            "$(TZ=Asia/Shanghai date '+%m-%d %H:%M') 第 ${{ github.run_number }} 次运行" \
-            "$SUMMARY")
+          BODY=$(python3 tools/notify_body.py sign.log "${{ steps.sign.outcome }}" "${{ github.run_number }}")
+          echo "$BODY"
 
           curl -sS -X POST "https://api.sgroup.qq.com/v2/users/${QQ_OPENID}/messages" \
             -H "Authorization: QQBot ${TOKEN}" \
