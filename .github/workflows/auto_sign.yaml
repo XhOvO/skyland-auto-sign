@@ -21,6 +21,7 @@ jobs:
           pip install requests
           pip install cryptography
       - name: Run main.py
+        id: sign
         env:
           GitHub_Actions: true
           # 对于多个账号一定会有人机验证问题，且因为是密码，有一定的安全风险
@@ -31,4 +32,41 @@ jobs:
           SC3_UID: ${{ secrets.SC3_UID }}
           EXIT_WHEN_FAIL: ${{ vars.EXIT_WHEN_FAIL }}
         run: |
-          python src/main.py
+          set -o pipefail
+          python src/main.py 2>&1 | tee sign.log
+
+      # 无论签到成功还是失败都推一条 QQ 消息，没配 QQ_OPENID 时自动跳过
+      - name: Notify via QQ bot
+        if: always()
+        env:
+          QQ_BOT_APPID: ${{ secrets.QQ_BOT_APPID }}
+          QQ_BOT_SECRET: ${{ secrets.QQ_BOT_SECRET }}
+          QQ_OPENID: ${{ secrets.QQ_OPENID }}
+        run: |
+          if [ -z "$QQ_OPENID" ]; then
+            echo "未配置 QQ_OPENID，跳过 QQ 通知"
+            exit 0
+          fi
+
+          TOKEN=$(curl -sS -X POST https://bots.qq.com/app/getAppAccessToken \
+            -H 'Content-Type: application/json' \
+            -d "{\"appId\":\"$QQ_BOT_APPID\",\"clientSecret\":\"$QQ_BOT_SECRET\"}" \
+            | jq -r '.access_token // empty')
+          if [ -z "$TOKEN" ]; then
+            echo "获取 access_token 失败，跳过通知"
+            exit 0
+          fi
+
+          ICON="✅"
+          if [ "${{ steps.sign.outcome }}" != "success" ]; then ICON="❌"; fi
+          SUMMARY=$(grep -v '^\s*$' sign.log 2>/dev/null | tail -n 3 | tr '\n' ' ' | cut -c1-200)
+          BODY=$(printf '%s Auto Sign %s\n%s\n%s' \
+            "$ICON" \
+            "${{ steps.sign.outcome }}" \
+            "$(TZ=Asia/Shanghai date '+%m-%d %H:%M') 第 ${{ github.run_number }} 次运行" \
+            "$SUMMARY")
+
+          curl -sS -X POST "https://api.sgroup.qq.com/v2/users/${QQ_OPENID}/messages" \
+            -H "Authorization: QQBot ${TOKEN}" \
+            -H 'Content-Type: application/json' \
+            --data-binary "$(jq -n --arg c "$BODY" '{content:$c, msg_type:0}')"
