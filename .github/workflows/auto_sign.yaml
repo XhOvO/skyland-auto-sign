@@ -3,16 +3,16 @@ name: Auto Sign
 on:
   workflow_dispatch: # 允许手动触发
   schedule:
-    # 每天 UTC 0 点 和 12 点（对应北京时间 08:17 / 20:17）执行，共 2 次
+    # 每天 UTC 0 �?�?12 点（对应北京时间 08:17 / 20:17）执行，�?2 �?
     # 错开整点 00 分，降低 GitHub 定时任务延迟/被丢弃的概率
     - cron: '17 0,12 * * *'
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up Python 3.10
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.10'
       - name: Install dependencie
@@ -35,7 +35,7 @@ jobs:
           set -o pipefail
           python src/main.py 2>&1 | tee sign.log
 
-      # 无论签到成功还是失败都推一条 QQ 消息，没配 QQ_OPENID 时自动跳过
+      # 无论签到成功还是失败都推一�?QQ 消息，没�?QQ_OPENID 时自动跳�?
       - name: Notify via QQ bot
         if: always()
         env:
@@ -44,7 +44,7 @@ jobs:
           QQ_OPENID: ${{ secrets.QQ_OPENID }}
         run: |
           if [ -z "$QQ_OPENID" ]; then
-            echo "未配置 QQ_OPENID，跳过 QQ 通知"
+            echo "未配�?QQ_OPENID，跳�?QQ 通知"
             exit 0
           fi
 
