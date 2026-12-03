@@ -1,0 +1,23 @@
+# 保活：避免公开仓库连续 60 天无活动导致 schedule 被 GitHub 自动停用
+name: Keepalive
+on:
+  workflow_dispatch: # 允许手动触发
+  schedule:
+    # 每月 1 日和 15 日 UTC 03:23（对应北京时间 11:23）
+    # 用 1,15 而不是只跑 1 号：万一某次被调度器丢弃，间隔最多 45 天，仍在 60 天窗口内
+    - cron: '23 3 1,15 * *'
+
+permissions:
+  contents: write # 需要写权限才能 push 空提交
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create empty commit
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "chore: keepalive $(date -u +%Y-%m)"
+          git push
