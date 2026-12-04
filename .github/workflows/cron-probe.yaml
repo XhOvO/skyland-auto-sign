@@ -1,0 +1,10 @@
+name: Cron Probe
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "schedule alive at $(date -u +%FT%TZ)"
